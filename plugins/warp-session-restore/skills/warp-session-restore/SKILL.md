@@ -15,7 +15,9 @@ alive at the last turn before the shutdown, and on every session end: a session 
 `/clear`, a logout) leaves it, one a shutdown stops stays. `snapshot` takes one by hand and prints it.
 
 - **Sessions** — each live Claude Code CLI session of `~/.claude/sessions`: its id, name, folder and the
-  launch flags worth replaying, read from the process's exact arguments. A name Claude Code derived is
+  launch flags worth replaying, read from the process's exact arguments. The folder is the one the
+  session was launched from, the first `cwd` of its transcript: a session that entered a worktree keeps
+  its hooks bound to its launch folder, and comes back there. A name Claude Code derived is
   not kept, so the resumed session derives its own again. A session of the Claude desktop app is left
   out: the app reopens its own.
 - **Launcher** — a session started by a script of its own repository (a workspace's `bin/claude-session`)
