@@ -145,6 +145,16 @@ assert_absent "resume ssss-8888" "$y" "13. … in no Warp tab"
 end(){ printf '{"hook_event_name":"SessionEnd","reason":"%s","session_id":"%s"}' "$1" "$2" | WS_SESSIONS_DIR="$REG2" WS_BOOT_ID=boot5 python3 "$WS" snapshot --quiet; cat "$SNAPS/boot5.json"; }
 assert_absent "ssss-8888" "$(end prompt_input_exit ssss-8888)" "14. a session closed with /exit leaves the snapshot"
 assert_contains "ssss-8888" "$(end other ssss-8888)" "14. … one stopped by a shutdown stays in it"
+
+"$ROOT/fakeclaude" & PW=$!; sleep 0.3
+REG3="$ROOT/sessions3"; mkdir -p "$REG3" "$HOME/.claude/projects/repo"
+printf '{"pid":%s,"sessionId":"wwww-9999","cwd":"%s","procStart":"%s","kind":"interactive","entrypoint":"cli","name":"lane"}\n' "$PW" "$ROOT/repo-wt" "$(lstart "$PW")" > "$REG3/$PW.json"
+printf '{"type":"summary"}\n{"cwd":"%s"}\n{"cwd":"%s"}\n' "$ROOT/repo" "$ROOT/repo-wt" > "$HOME/.claude/projects/repo/wwww-9999.jsonl"
+WS_SESSIONS_DIR="$REG3" WS_BOOT_ID=boot6 ws snapshot --quiet </dev/null
+kill "$PW" 2>/dev/null; wait "$PW" 2>/dev/null
+y=$(WS_SESSIONS_DIR="$ROOT/none" WS_BOOT_ID=boot7 ws restore --dry-run --window --from "$SNAPS/boot6.json")
+assert_contains "cwd: \"$ROOT/repo\"" "$y" "15. a session that entered a worktree resumes in the folder it was launched from"
+assert_absent "cwd: \"$ROOT/repo-wt\"" "$y" "15. … not in the worktree it last worked in"
 pkill -f "$ROOT/repo/bin/launch" 2>/dev/null; pkill -f "^script -c.*$ROOT" 2>/dev/null
 for f in "$REG2"/*.json; do kill "$(basename "$f" .json)" 2>/dev/null; done
 

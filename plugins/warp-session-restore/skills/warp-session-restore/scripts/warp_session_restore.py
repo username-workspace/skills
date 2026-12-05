@@ -12,6 +12,7 @@ check     what the machine offers: the launch configurations and Tab Configs fol
 """
 import ctypes
 import ctypes.util
+import glob
 import json
 import os
 import select
@@ -28,6 +29,7 @@ DATA = os.environ.get("XDG_DATA_HOME", HOME + "/.local/share") + "/warp-terminal
 LAUNCH_DIR = os.environ.get("WS_LAUNCH_DIR", HOME + "/.warp/launch_configurations" if MAC else DATA + "/launch_configurations")
 TAB_DIR = os.environ.get("WS_TAB_DIR", HOME + "/.warp/tab_configs" if MAC else DATA + "/tab_configs")
 SESSIONS_DIR = os.environ.get("WS_SESSIONS_DIR", HOME + "/.claude/sessions")
+PROJECTS_DIR = HOME + "/.claude/projects"
 SNAP_DIR = os.environ.get("WS_SNAPSHOT_DIR", HOME + "/.claude/warp-snapshots")
 CONFIG_NAME = "warp-session-restore"
 KEEP = 10
@@ -152,9 +154,22 @@ def launcher(parent, cwd):
     return {"argv": [os.path.basename(parent[0]), script] + head, "flags": launch_flags(parent[1:])}
 
 
+def launch_dir(e):
+    for path in glob.glob(os.path.join(PROJECTS_DIR, "*", e["sessionId"] + ".jsonl")):
+        try:
+            with open(path) as f:
+                for line in f:
+                    cwd = json.loads(line).get("cwd") if '"cwd"' in line else ""
+                    if cwd:
+                        return cwd
+        except (OSError, ValueError):
+            continue
+    return e.get("cwd") or ""
+
+
 def entry(e):
     parent = argv_of(parent_of(e["pid"]))
-    cwd = e.get("cwd") or ""
+    cwd = launch_dir(e)
     s = {"sessionId": e["sessionId"], "name": "" if e.get("nameSource") == "derived" else e.get("name") or "",
          "cwd": cwd, "group": folder_group(cwd), "flags": launch_flags(argv_of(e["pid"]))}
     run_by = launcher(parent, cwd)
